@@ -101,25 +101,11 @@ export async function startCheckout(
       return { status: "redirecting" };
     }
 
-    // Guest path
-    const email = explicitEmail || getPersistedGuestEmail();
-    if (!email || !email.includes("@")) {
-      return { status: "needs_email" };
-    }
-    persistGuestEmail(email);
-
-    const { data, error } = await supabase.functions.invoke("instant-checkout", {
-      body: {
-        email,
-        priceId,
-        source,
-        ...(ref?.code ? { affiliateCode: ref.code } : {}),
-      },
-    });
-    if (error || !data?.url) {
-      throw new Error(data?.error || error?.message || "Checkout failed");
-    }
-    window.location.href = data.url;
+    // Sign in before purchasing; checkout is bound to the verified account.
+    if (explicitEmail) persistGuestEmail(explicitEmail);
+    const plan = priceId === STRIPE_PRICES.COMPLETE_ANNUAL.id || priceId === STRIPE_PRICES.COMPLETE_MONTHLY.id ? "complete" : "pro";
+    const interval = priceId === STRIPE_PRICES.COMPLETE_MONTHLY.id || priceId === STRIPE_PRICES.PRO_MONTHLY.id ? "month" : "year";
+    window.location.href = "/auth?intent=signup&redirect=" + encodeURIComponent("/subscribe?tier=" + plan + "&interval=" + interval);
     return { status: "redirecting" };
   } catch (err: any) {
     console.error("[startCheckout] error:", err);
