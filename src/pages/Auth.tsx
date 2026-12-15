@@ -97,7 +97,7 @@ export default function Auth() {
     // Only allow same-origin relative paths to prevent open-redirect abuse.
     const redirectParam = urlParams.get("redirect");
     const safeRedirect =
-      redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")
+      redirectParam && /^\/(?![\/\\])/.test(redirectParam) && !redirectParam.includes("\\")
         ? redirectParam
         : "/dashboard";
 
@@ -323,7 +323,11 @@ export default function Auth() {
         email: signupEmail,
         password: signupPassword,
         options: {
-          emailRedirectTo: `${window.location.origin}/dashboard`,
+          emailRedirectTo: (() => {
+            const target = new URLSearchParams(location.search).get("redirect");
+            return target && /^\/subscribe\?tier=(pro|complete)&interval=(month|year)$/.test(target)
+              ? PUBLISHED_APP_URL + target : PUBLISHED_APP_URL + "/dashboard";
+          })(),
           data: {
             full_name: signupFullName,
           },
@@ -494,8 +498,21 @@ export default function Auth() {
                   )}
                 </Button>
               </form>
+              <Button type="button" variant="outline" className="w-full mt-3" disabled={loading} onClick={async () => {
+                try {
+                  const email = emailSchema.parse(loginEmail.trim());
+                  setLoading(true);
+                  const { error } = await supabase.auth.signInWithOtp({
+                    email, options: { shouldCreateUser: false, emailRedirectTo: PUBLISHED_APP_URL + "/dashboard" },
+                  });
+                  if (error) throw error;
+                  toast({ title: "Check your email", description: "If the address is registered, use the secure sign-in link sent to it." });
+                } catch {
+                  toast({ title: "Could not send sign-in link", description: "Check your email address or contact support.", variant: "destructive" });
+                } finally { setLoading(false); }
+              }}>Email me a secure sign-in link</Button>
             </TabsContent>
-            
+
             <TabsContent value="signup">
               <form onSubmit={handleSignup} className="space-y-4">
                 <div className="space-y-2">
