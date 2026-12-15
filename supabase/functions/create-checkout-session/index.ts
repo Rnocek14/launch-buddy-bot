@@ -81,6 +81,9 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error("Missing required field: priceId");
     }
 
+    if (!["price_1TPSsbPqV14jS5m4p1Z7POVT","price_1TPSsaPqV14jS5m4R73DhbOw","price_1TPSsePqV14jS5m42IQMTKiU","price_1TPSsdPqV14jS5m4vx0A5XZJ"].includes(priceId)) {
+      return new Response(JSON.stringify({ error: "This plan is not available for new purchases." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     console.log(`Using price ID: ${priceId}${affiliateCode ? `, affiliate: ${affiliateCode}` : ""}`);
 
     // Validate affiliate code if provided
