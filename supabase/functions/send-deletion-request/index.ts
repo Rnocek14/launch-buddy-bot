@@ -89,8 +89,15 @@ const handler = async (req: Request): Promise<Response> => {
 
     const user = {
       id: userData.user.id,
-      email: userData.user.email ?? null,
+      email: userData.user.email?.trim() || null,
     };
+    // Profiles and custom identifiers are user-editable. Until an independent
+    // verification flow exists, send requests only for the confirmed login email.
+    if (!user.email || !userData.user.email_confirmed_at) {
+      return jsonResponse({ error: "Verify your account email before requesting deletion" }, 403);
+    }
+    const verifiedEmail = user.email;
+    const isOwnEmail = (value: unknown) => typeof value === "string" && value.trim().toLowerCase() === verifiedEmail.toLowerCase();
 
     console.log(`Processing deletion request for user: ${user.id}`);
 
@@ -162,7 +169,10 @@ const handler = async (req: Request): Promise<Response> => {
     console.log(`User ${user.id} Gmail connection detected: ${!!gmailConnection}, but routing via Resend.`);
 
     let selectedIdentifier: any = null;
-    let identifierValue = account_identifier;
+    let identifierValue = verifiedEmail;
+    if (account_identifier != null && !isOwnEmail(account_identifier)) {
+      return jsonResponse({ error: "Only your confirmed account email can be used until additional identifiers are verified" }, 403);
+    }
 
     if (identifier_id) {
       const { data: identifierData, error: identifierError } = await supabase
@@ -177,9 +187,11 @@ const handler = async (req: Request): Promise<Response> => {
         return jsonResponse({ error: "Invalid or unauthorized identifier" }, 400);
       }
 
-      selectedIdentifier = identifierData;
-      identifierValue = identifierData.value;
-      console.log(`Using identifier: ${identifierData.type} - ${identifierData.value}`);
+      if (!isOwnEmail(identifierData.value)) {
+        return jsonResponse({ error: "Only your confirmed account email can be used until additional identifiers are verified" }, 403);
+      }
+      selectedIdentifier = { ...identifierData, value: verifiedEmail };
+      identifierValue = verifiedEmail;
     }
 
     const { data: service, error: serviceError } = await supabase
@@ -285,11 +297,11 @@ const handler = async (req: Request): Promise<Response> => {
     const personalizedBody = String(template.body_template || "")
       .replace(/\{\{user_full_name\}\}/g, sanitizeForEmail(profile.full_name || "User"))
       .replace(/\{\{full_name\}\}/g, sanitizeForEmail(profile.full_name || "User"))
-      .replace(/\{\{user_email\}\}/g, sanitizeForEmail(profile.email || user.email || ""))
-      .replace(/\{\{email\}\}/g, sanitizeForEmail(profile.email || user.email || ""))
+      .replace(/\{\{user_email\}\}/g, sanitizeForEmail(verifiedEmail))
+      .replace(/\{\{email\}\}/g, sanitizeForEmail(verifiedEmail))
       .replace(
         /\{\{account_identifier\}\}/g,
-        sanitizeForEmail(identifierValue || profile.email || user.email || ""),
+        sanitizeForEmail(identifierValue || verifiedEmail),
       )
       .replace(/\{\{jurisdiction\}\}/g, sanitizeForEmail(jurisdiction))
       .replace(/\{\{signature\}\}/g, signature)
@@ -430,10 +442,10 @@ const handler = async (req: Request): Promise<Response> => {
       const emailResponse = await resend.emails.send({
         from: RESEND_FROM,
         to: [recipientEmail],
-        cc: [profile.email || user.email!],
+        cc: [verifiedEmail],
         subject,
         text: personalizedBody,
-        reply_to: profile.email || user.email!,
+        reply_to: verifiedEmail,
       });
 
       if (!emailResponse.data?.id) {
@@ -539,7 +551,7 @@ const handler = async (req: Request): Promise<Response> => {
           Authorization: `Bearer ${serviceRoleKey}`,
         },
         body: {
-          user_email: profile.email || user.email,
+          user_email: verifiedEmail,
           user_name: profile.full_name || "User",
           service_name: service.name,
           request_id: deletionRequest?.id || "unknown",
