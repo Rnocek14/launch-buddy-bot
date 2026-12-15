@@ -65,7 +65,7 @@ const handler = async (req: Request): Promise<Response> => {
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-    if (!PRICE_RE.test(priceId)) {
+    if (!PRICE_RE.test(priceId) || !["price_1TPSsbPqV14jS5m4p1Z7POVT","price_1TPSsaPqV14jS5m4R73DhbOw","price_1TPSsePqV14jS5m42IQMTKiU","price_1TPSsdPqV14jS5m4vx0A5XZJ"].includes(priceId)) {
       return new Response(
         JSON.stringify({ error: "Invalid priceId" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
