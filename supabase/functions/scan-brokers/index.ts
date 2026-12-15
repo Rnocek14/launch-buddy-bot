@@ -912,7 +912,7 @@ async function scanBrokerV2(
     return {
       brokerId: null,
       slug,
-      status_v2: 'not_found',
+      status_v2: 'unknown',
       error_code: null,
       http_status: null,
       error_detail: 'No pattern configured',
@@ -1342,6 +1342,15 @@ Deno.serve(async (req) => {
         brokerCount = count || 0;
       }
 
+      // Only configured adapters can produce real search evidence. Unsupported brokers are not clean.
+      const listedBrokers = brokers?.length ?? 0;
+      brokers = (brokers ?? []).filter(broker => Object.prototype.hasOwnProperty.call(brokerPatterns, broker.slug));
+      brokerCount = brokers.length;
+      const skippedBrokers = listedBrokers - brokerCount;
+      if (brokerCount === 0) {
+        return new Response(JSON.stringify({ error: 'No supported brokers available for this scan', listed_brokers: listedBrokers, skipped_brokers: skippedBrokers }), { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
+
       // Create scan record
       const { data: newScan, error: scanError } = await supabase
         .from('broker_scans')
@@ -1493,6 +1502,8 @@ Deno.serve(async (req) => {
         JSON.stringify({
           message: 'Scan started',
           scan: newScan,
+          listed_brokers: listedBrokers,
+          skipped_brokers: skippedBrokers,
         }),
         { status: 202, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );

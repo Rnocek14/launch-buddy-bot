@@ -15,6 +15,9 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'src/**'
+      - 'tests/**'
+      - 'supabase/functions/**'
+      - 'supabase/migrations/**'
       - 'tsconfig*.json'
       - 'vite.config.ts'
       - '.github/workflows/build-integrity.yml'
@@ -62,6 +65,10 @@ jobs:
       # project references, so --noEmit exits 0 without checking anything.
       - name: Typecheck
         run: npm run typecheck
+
+      - name: Run release-critical regression suites
+        run: |
+          bun test tests/december-safety.test.ts tests/scan-reliability.test.ts tests/removal-delivery.test.ts tests/removal-status.test.ts tests/removal-queue.integration.test.ts
 
       - name: Build (full prebuild -> vite -> postbuild, as the hosts run it)
         run: npm run build
