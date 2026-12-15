@@ -28,7 +28,7 @@ export default function Subscribe() {
   const [needsAuth, setNeedsAuth] = useState(false);
   const [guestNeedsEmail, setGuestNeedsEmail] = useState(false);
   const [searchParams] = useSearchParams();
-  const initialTier = (searchParams.get("tier") as SelectableTier) || "pro";
+  const initialTier: SelectableTier = searchParams.get("tier") === "complete" ? "complete" : "pro";
   const cameWithTierIntent = !!searchParams.get("tier");
   const autostart = searchParams.get("autostart") === "1";
   const [billingInterval, setBillingInterval] = useState<BillingInterval>(
@@ -62,39 +62,7 @@ export default function Subscribe() {
 
   const checkAuth = async () => {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      // Guest path: if they arrived with explicit ?tier= intent, route them
-      // straight to the guest instant-checkout flow (email modal → Stripe).
-      // No more auth wall / email-roundtrip detour for cold traffic.
-      if (cameWithTierIntent) {
-        const priceId = getSelectedPrice().id;
-        const tierLabel = selectedTier;
-        // Lazy import to keep initial bundle small
-        const { startCheckout } = await import("@/lib/checkout");
-        const { QuickCheckoutEmailDialog: _Dialog } = await import(
-          "@/components/QuickCheckoutEmailDialog"
-        );
-        const result = await startCheckout({
-          priceId,
-          source: "subscribe_page",
-          tier: tierLabel,
-        });
-        if (result.status === "needs_email") {
-          setGuestNeedsEmail(true);
-          setAuthChecked(true);
-          return;
-        }
-        if (result.status === "error") {
-          toast({
-            title: "Couldn't start checkout",
-            description: result.message,
-            variant: "destructive",
-          });
-        }
-        // redirecting → stop here
-        setAuthChecked(true);
-        return;
-      }
+    if (!user?.email_confirmed_at) {
       setNeedsAuth(true);
       setAuthChecked(true);
       return;
@@ -158,6 +126,8 @@ export default function Subscribe() {
       })();
       const { data: { user } } = await supabase.auth.getUser();
       
+      if (!user?.email_confirmed_at) throw new Error("Verify your email before purchasing.");
+      if (selectedTier === "family") throw new Error("Family is not accepting new purchases.");
       // Track checkout initiation
       if (user) {
         trackConversion(
@@ -235,7 +205,7 @@ export default function Subscribe() {
   // Preserves intent so post-signup we land back here with autostart=1.
   if (authChecked && needsAuth) {
     const intervalParam = billingInterval;
-    const redirectUrl = `/subscribe?tier=${selectedTier}&interval=${intervalParam}&autostart=1`;
+    const redirectUrl = `/subscribe?tier=${selectedTier}&interval=${intervalParam}`;
     return (
       <div className="container max-w-md py-16">
         <Card className="border-primary/20">
@@ -245,7 +215,7 @@ export default function Subscribe() {
             </div>
             <CardTitle>One step from removing your data</CardTitle>
             <CardDescription>
-              Create your account in 10 seconds. We'll start removing your data right after.
+              Sign in or verify your email before choosing a plan. You can authorize scans and requests from your dashboard.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -293,8 +263,8 @@ export default function Subscribe() {
           {isFamily
             ? "One subscription covers up to 5 family members"
             : selectedTier === "complete"
-              ? "Inbox accounts + 25+ data brokers, all in one place"
-              : "Find every hidden account and shut it down"}
+              ? "Inbox account discovery plus guided broker opt-outs"
+              : "Discover forgotten accounts and request deletion"}
         </p>
       </div>
 
@@ -302,7 +272,7 @@ export default function Subscribe() {
       {cameWithTierIntent ? (
         <div className="text-center mb-6">
           <span className="text-xs text-muted-foreground">Need a different plan? </span>
-          {(["pro", "complete", "family"] as SelectableTier[])
+          {(["pro", "complete"] as SelectableTier[])
             .filter((t) => t !== selectedTier)
             .map((t, i, arr) => (
               <span key={t}>
@@ -337,20 +307,7 @@ export default function Subscribe() {
             <Crown className="w-4 h-4" />
             Complete
           </Button>
-          <Button
-            variant={selectedTier === "family" ? "default" : "outline"}
-            onClick={() => {
-              setSelectedTier("family");
-              setBillingInterval("year");
-            }}
-            className="flex items-center gap-2"
-          >
-            <Users className="w-4 h-4" />
-            Family
-            <Badge className="ml-1 bg-primary/15 text-primary text-[10px] px-1.5 py-0">
-              5 members
-            </Badge>
-          </Button>
+
         </div>
       )}
 
@@ -461,8 +418,8 @@ export default function Subscribe() {
           <div className="mb-3 flex items-start gap-2 rounded-lg bg-primary/5 border border-primary/20 px-3 py-2.5">
             <Shield className="w-4 h-4 text-primary shrink-0 mt-0.5" />
             <p className="text-xs text-foreground">
-              <span className="font-semibold">We start removing your data the moment you check out.</span>{" "}
-              Deep inbox scan{selectedTier !== "pro" ? " + data broker sweep" : ""} kicks off automatically.
+              <span className="font-semibold">You're in control of what happens after checkout.</span>{" "}
+              Connect your email and authorize scans or deletion requests from your dashboard.
             </p>
           </div>
 
