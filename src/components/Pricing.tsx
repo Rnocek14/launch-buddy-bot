@@ -19,7 +19,7 @@ const getPrimaryPlans = (billingInterval: BillingInterval) => [
         : STRIPE_PRICES.PRO_MONTHLY.id,
     price: billingInterval === "year" ? "$79" : "$12.99",
     period: billingInterval === "year" ? "/year" : "/month",
-    description: "Find every forgotten account and send deletion requests for you",
+    description: "Discover forgotten accounts and request deletion where supported",
     features: [...PRO_FEATURES],
     cta: "Start cleaning up",
     popular: true,
@@ -65,7 +65,7 @@ const pricingFaq = [
   {
     question: "What's the difference between Pro and Complete?",
     answer:
-      "Pro gives you unlimited deletion requests and a full inbox scan for service accounts (Netflix, Uber, shopping sites). Complete adds data broker scanning — we check 25+ sites that sell your personal info and guide you through removal."
+      "Pro gives you unlimited deletion requests and a full inbox scan for service accounts (Netflix, Uber, shopping sites). Complete adds data broker scanning — we search supported people-search sites and guide you through opt-outs."
   },
   {
     question: "Is there a free version?",
@@ -108,7 +108,7 @@ const competitors = [
     name: "Mine (SayMine)",
     price: "Free–$99/year",
     focus: "Account discovery",
-    description: "Closest to us. Scans your inbox, finds accounts. Less aggressive contact discovery.",
+    description: "Closest to us. Scans your inbox, finds accounts. Different approach to account discovery and privacy requests.",
     highlight: false,
   },
   {
