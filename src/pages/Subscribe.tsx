@@ -32,7 +32,7 @@ export default function Subscribe() {
   const cameWithTierIntent = !!searchParams.get("tier");
   const autostart = searchParams.get("autostart") === "1";
   const [billingInterval, setBillingInterval] = useState<BillingInterval>(
-    initialTier === "family" ? "year" : ((searchParams.get("interval") as BillingInterval) || "year")
+    searchParams.get("interval") === "month" ? "month" : "year"
   );
   const [selectedTier, setSelectedTier] = useState<SelectableTier>(initialTier);
   const [showUpsell, setShowUpsell] = useState(false);
