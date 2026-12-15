@@ -174,18 +174,18 @@ export const PRO_FEATURES = [
   "Unlimited deletion requests",
   "Full inbox scan for forgotten accounts",
   "Connect and scan up to 3 email addresses",
-  "Complete inbox history analysis",
+  "Expanded email-header discovery",
   "Priority deletion processing",
-  "Monthly automatic rescans",
+  "Scheduled email rescans (when connected)",
 ] as const;
 
 export const COMPLETE_FEATURES = [
   "Everything in Pro, plus:",
-  "Data Broker Scanning (25+ sites)",
+  "Search supported people-search sites",
   "Guided opt-out instructions",
   "Connect up to 5 email addresses",
   "Priority email support",
-  "Monthly broker rescans",
+  "On-demand broker rechecks",
 ] as const;
 
 export const FAMILY_FEATURES = [
