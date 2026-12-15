@@ -59,3 +59,38 @@ describe('December security regression guards (source contracts)', () => {
     expect(alert).toContain('if (emailSecret && req.headers.get("x-email-secret") === emailSecret)');
   });
 });
+
+describe("competitive release: checkout and truthful reporting", () => {
+  test("checkout payment reference cannot return account credentials or provision an account", () => {
+    const code = edge("finalize-payment");
+    expect(code).toContain('session.status !== "complete" || session.payment_status !== "paid"');
+    expect(code).not.toContain("generateLink");
+    expect(code).not.toContain("createUser");
+    expect(code).not.toContain("subscriptions\").upsert");
+    expect(code).toContain("requiresEmailSignIn: true");
+  });
+  test("new guest and parent checkout cannot create Stripe sessions", () => {
+    for (const name of ["instant-checkout", "create-parent-scan-payment"]) {
+      expect(edge(name)).not.toContain("checkout.sessions.create");
+    }
+    expect(edge("create-checkout-session")).toContain("!user.email_confirmed_at");
+    expect(edge("create-checkout-session")).not.toContain("stripe.customers.list");
+    expect(edge("create-checkout-session")).toContain('const origin = "https://footprintfinder.co"');
+  });
+  test("webhook does not confirm an unverified guest or provision unpaid subscriptions", () => {
+    const code = edge("stripe-webhook");
+    expect(code).toContain('session.payment_status === "paid"');
+    expect(code).not.toContain("email_confirm: true");
+    expect(code).toContain("throw upsertError");
+  });
+  test("payment UI waits for payment confirmation and does not redirect to returned auth links", () => {
+    const code = read("src/pages/PaymentSuccess.tsx");
+    expect(code).toContain("data?.paymentConfirmed === true");
+    expect(code).not.toContain("magicLink");
+  });
+  test("breach provider errors do not masquerade as zero breach results", () => {
+    const code = edge("free-breach-check");
+    expect(code).toContain("if (hibpError)");
+    expect(code.indexOf("if (hibpError)")).toBeLessThan(code.indexOf("const classified"));
+  });
+});

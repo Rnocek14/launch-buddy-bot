@@ -69,8 +69,8 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Get authenticated user
     const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (userError || !user?.email) {
-      throw new Error("User not authenticated or email not available");
+    if (userError || !user?.email || !user.email_confirmed_at) {
+      return new Response(JSON.stringify({ error: "Verify your email and sign in before purchasing." }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     console.log(`Creating checkout for user: ${user.id}, email: ${user.email}`);
@@ -81,6 +81,9 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error("Missing required field: priceId");
     }
 
+    if (!["price_1TPSsbPqV14jS5m4p1Z7POVT","price_1TPSsaPqV14jS5m4R73DhbOw","price_1TPSsePqV14jS5m42IQMTKiU","price_1TPSsdPqV14jS5m4vx0A5XZJ"].includes(priceId)) {
+      return new Response(JSON.stringify({ error: "This plan is not available for new purchases." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     console.log(`Using price ID: ${priceId}${affiliateCode ? `, affiliate: ${affiliateCode}` : ""}`);
 
     // Validate affiliate code if provided
@@ -102,26 +105,19 @@ const handler = async (req: Request): Promise<Response> => {
     // Initialize Stripe
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
-    // Check if customer exists
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    let customerId: string;
-
-    if (customers.data.length > 0) {
-      customerId = customers.data[0].id;
-      console.log(`Found existing customer: ${customerId}`);
-    } else {
-      const customer = await stripe.customers.create({
-        email: user.email,
-        metadata: {
-          supabase_user_id: user.id,
-        },
-      });
-      customerId = customer.id;
-      console.log(`Created new customer: ${customerId}`);
+    // Use only the Stripe customer already associated with this account.
+    // Prevent a second subscription if this account already has paid access.
+    const { data: existing, error: existingError } = await supabase.from("subscriptions").select("stripe_customer_id,stripe_subscription_id,tier,status").eq("user_id",user.id).maybeSingle();
+    if (existingError) throw new Error("Could not verify existing subscription");
+    if (existing?.stripe_subscription_id && !["canceled","incomplete_expired"].includes(existing.status ?? "")) {
+      return new Response(JSON.stringify({ error: "An existing subscription must be managed from Billing. Contact support for plan changes." }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
-
-    // Create checkout session
-    const origin = req.headers.get("origin") || "http://localhost:5173";
+    let customerId = existing?.stripe_customer_id;
+    if (!customerId) {
+      const customer = await stripe.customers.create({ email: user.email, metadata: { supabase_user_id: user.id } });
+      customerId = customer.id;
+    }
+    const origin = "https://footprintfinder.co";
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       line_items: [

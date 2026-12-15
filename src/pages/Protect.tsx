@@ -69,6 +69,7 @@ export default function Protect() {
   const runParent = async () => {
     if (pName.trim().split(/\s+/).length < 2) return setPError("Please type their first and last name.");
     if (!pCity.trim() || !pState) return setPError("Please type their city and pick their state.");
+    if (!window.confirm("Confirm you have your parent's permission to perform this check.")) return;
     setPError(""); setPLoading(true);
     trackEvent("protect_parent_check_started", {});
     try { const r = await checkPublicBrokers(pName, pCity, pState); setPResults(r.results); setPIncomplete(r.incomplete); }
@@ -180,16 +181,16 @@ export default function Protect() {
             {found.length > 0 && incomplete && <p className="text-concern mb-4">Some sites remain unchecked.</p>}
             {(!incomplete || found.length > 0) && <>
             <Button className={`${big} w-full`} onClick={remove} disabled={paying}>
-              {paying ? <Loader2 className="w-5 h-5 animate-spin" /> : found.length > 0 ? "Help me remove these" : "Keep watching for me"}
+              {paying ? <Loader2 className="w-5 h-5 animate-spin" /> : found.length > 0 ? "Help me remove these" : "Review my protection options"}
             </Button>
-            <p className="text-base text-muted-foreground mt-4">$129 a year. We send company deletion requests and provide guided broker opt-outs. Some sites require you to complete their own form. We check again every month. Full refund within 30 days.</p>
+            <p className="text-base text-muted-foreground mt-4">$129 a year. We send company deletion requests and provide guided broker opt-outs. Some sites require you to complete their own form. Recheck supported listings from your dashboard. Full refund within 30 days.</p>
             </>}
 
             <div className="mt-10 border-t border-border pt-8">
               {!parentOpen && !pResults && (
                 <>
                   <h2 className="text-2xl mb-2">Worried about a parent?</h2>
-                  <p className="text-muted-foreground mb-5">Scammers often target parents and grandparents. Check them for free too.</p>
+                  <p className="text-muted-foreground mb-5">Scammers often target parents and grandparents. Help them run a free check with their permission.</p>
                   <Button variant="outline" className={`${big} w-full`} onClick={() => { setParentOpen(true); trackEvent("protect_parent_open", {}); }}>Check a parent too</Button>
                 </>
               )}

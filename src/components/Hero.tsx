@@ -37,12 +37,12 @@ export const Hero = () => {
         <div className="lg:col-span-6">
           <p className="section-label mb-6">Data broker + forgotten account cleanup</p>
           <h1 className="text-[2.6rem] sm:text-6xl lg:text-[4.25rem] leading-[0.98] text-foreground mb-6">
-            See which sites are selling your address.{" "}
-            <span className="text-muted-foreground">Then get them to delete it.</span>
+            Find where your personal information appears.{" "}
+            <span className="text-muted-foreground">Take control of your digital footprint.</span>
           </h1>
           <p className="text-lg text-muted-foreground leading-relaxed max-w-xl mb-8">
             People-search sites publish names, home addresses, phone numbers and relatives. We show you where
-            you&apos;re listed, walk you through each removal, find old accounts tied to your email, and re-check every month.
+            you may be listed, guide you through opt-outs, and help discover old accounts from connected email headers.
           </p>
 
           <Button asChild className="h-14 rounded-none px-8 text-base bg-accent hover:bg-accent/90 text-accent-foreground">

@@ -87,7 +87,7 @@ export function BrokerScanCard() {
               </div>
               <p className="text-sm text-muted-foreground">
                 Discover which data brokers have your personal information exposed online. 
-                We'll check 20+ sites and show you how to remove yourself.
+                We'll search supported sites and show you opt-out options.
               </p>
             </div>
             <Button onClick={() => navigate('/broker-scan')} className={isComplete ? '' : 'bg-gradient-to-r from-accent to-primary'}>
@@ -140,17 +140,18 @@ export function BrokerScanCard() {
   }
 
   // Scan completed - show results summary
+  // Historical scan totals may include unsupported sources; never use them as proof of clearance.
   const hasExposures = scan.found_count > 0;
 
   return (
-    <Card className={`mb-6 ${hasExposures ? 'border-destructive/30 bg-destructive/5' : 'border-green-500/30 bg-green-500/5'}`}>
+    <Card className={`mb-6 ${hasExposures ? 'border-destructive/30 bg-destructive/5' : 'border-border bg-muted/20'}`}>
       <CardContent className="p-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div className={`p-3 rounded-xl shrink-0 ${hasExposures ? 'bg-destructive/10' : 'bg-green-500/10'}`}>
+          <div className={`p-3 rounded-xl shrink-0 ${hasExposures ? 'bg-destructive/10' : 'bg-muted'}`}>
             {hasExposures ? (
               <ShieldAlert className="h-8 w-8 text-destructive" />
             ) : (
-              <ShieldCheck className="h-8 w-8 text-green-600" />
+              <ShieldCheck className="h-8 w-8 text-muted-foreground" />
             )}
           </div>
           <div className="flex-1 space-y-1">
@@ -158,18 +159,18 @@ export function BrokerScanCard() {
               <h3 className="font-semibold text-lg">Data Broker Scan</h3>
               {hasExposures ? (
                 <Badge variant="destructive" className="text-xs">
-                  {scan.found_count} Exposed
+                  {scan.found_count} matches to review
                 </Badge>
               ) : (
-                <Badge className="text-xs bg-green-500/10 text-green-600 border-green-500/30">
-                  All Clear
+                <Badge className="text-xs bg-muted text-muted-foreground border-border">
+                  Review results
                 </Badge>
               )}
             </div>
             <p className="text-sm text-muted-foreground">
               {hasExposures 
-                ? `Your information was found on ${scan.found_count} data broker${scan.found_count > 1 ? 's' : ''}. Take action to remove it.`
-                : `Great news! We didn't find your information on any of the ${scan.clean_count} brokers we checked.`
+                ? `${scan.found_count} potential or confirmed matches were reported. Review the listing evidence before taking action.`
+                : `No matches were reported in this scan. Review individual results for unavailable or unchecked sites; this is not an all-clear.`
               }
             </p>
             {scan.completed_at && (

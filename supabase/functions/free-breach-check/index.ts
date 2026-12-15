@@ -96,6 +96,12 @@ serve(async (req) => {
       hibpError = "Breach check failed";
     }
 
+    if (hibpError) {
+      return new Response(JSON.stringify({ error: hibpError }), {
+        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Classify breaches by severity
     const classified = breaches.map((b) => {
       const dc = b.DataClasses.map((d) => d.toLowerCase());

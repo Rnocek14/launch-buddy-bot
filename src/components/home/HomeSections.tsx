@@ -16,7 +16,7 @@ const Section = ({ id, label, title, children }: { id?: string; label: string; t
 const NOTES = [
   ["Found from a receipt, 2019", "We match purchase confirmations by sender, so you see companies you forgot you paid."],
   ["Newsletter only", "Marketing lists are flagged separately so you can unsubscribe without worrying about them."],
-  ["Broker listing, removable", "People-search sites showing your address get an opt-out sent for you, then re-checked monthly."],
+  ["Broker listing, removable", "Review matching listings, follow the opt-out steps, and recheck later."],
   ["Breached in 2018", "Accounts tied to a known breach move to the top, with the exact breach named."],
 ];
 
@@ -34,9 +34,9 @@ export const ProofSection = () => (
 );
 
 const STEPS = [
-  ["Scan", "Enter your email. We check breaches and broker sites in about 30 seconds."],
+  ["Scan", "Check your email for known breaches, or search public listings by name and location."],
   ["Clean up", "Connect your inbox if you want the full account list. Delete, keep or opt out per company."],
-  ["Watch", "We re-check every month and email you only when something new shows up."],
+  ["Watch", "Recheck supported broker listings and review the status of your requests."],
 ];
 
 export const HowItWorksSection = () => (
@@ -79,7 +79,7 @@ export const FamiliesRow = () => (
     <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <p className="text-foreground">
         <span className="section-label mr-3">For families</span>
-        Check what scammers can see about your parents. <span className="text-muted-foreground">$39 one-time.</span>
+        Help a parent check public exposure with their permission. <span className="text-muted-foreground">Free checks.</span>
       </p>
       <Link
         to="/parents"

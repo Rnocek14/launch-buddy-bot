@@ -20,36 +20,22 @@ import {
   Loader2,
 } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { PARENT_SCAN_FEATURES, STRIPE_PRICES } from "@/config/pricing";
 import { useSEO } from "@/hooks/useSEO";
 
 export default function Parents() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [parentEmail, setParentEmail] = useState("");
-  const [purchaseLoading, setPurchaseLoading] = useState(false);
   const { toast } = useToast();
 
   useSEO({
-    title: "Protect Parents from Online Scams — $39 Parent Scan",
+    title: "Help a Parent Check Their Online Exposure",
     description:
-      "Adult children: check your parent's email against public breach records, then search people-search listings by name. One-time $39, no recurring fee. Built for non-technical seniors.",
+      "Adult children: check your parent's email against public breach records, then search people-search listings by name. Free checks with their permission.",
     canonical: "https://footprintfinder.co/parents",
     ogType: "website",
-    jsonLd: {
-      "@context": "https://schema.org",
-      "@type": "Product",
-      name: "Footprint Finder Parent Scan",
-      description: "One-time exposure report and removal guidance for a parent. Not scam detection or automatic removal.",
-      offers: {
-        "@type": "Offer",
-        price: "39",
-        priceCurrency: "USD",
-        availability: "https://schema.org/InStock",
-      },
-    },
+
   });
 
   useEffect(() => {
@@ -58,7 +44,7 @@ export default function Parents() {
       trackEvent("parent_scan_purchase_success", {});
       toast({
         title: "Payment received 🎉",
-        description: "Check your inbox — we'll email instructions to start the parent scan.",
+        description: "Contact support with your receipt so we can help with your purchase.",
       });
     } else if (status === "cancelled") {
       trackEvent("parent_scan_purchase_cancelled", {});
@@ -68,41 +54,11 @@ export default function Parents() {
   const handleScan = (e: React.FormEvent) => {
     e.preventDefault();
     if (!parentEmail.includes("@")) return;
+    if (!window.confirm("Confirm that your parent has given you permission to check their email address.")) return;
     trackEvent("parents_scan_started", { email_domain: parentEmail.split("@")[1] });
     navigate(`/free-scan?email=${encodeURIComponent(parentEmail)}&src=parents`);
   };
 
-  const handlePurchaseParentScan = async () => {
-    setPurchaseLoading(true);
-    try {
-      trackEvent("parent_scan_checkout_started", {
-        has_email: parentEmail.includes("@"),
-      });
-      const { getStoredAffiliateRef } = await import("@/lib/affiliateTracking");
-      const ref = getStoredAffiliateRef();
-      const body: Record<string, string> = {};
-      if (parentEmail.includes("@")) body.parentEmail = parentEmail;
-      if (ref?.code) body.affiliateCode = ref.code;
-      const { data, error } = await supabase.functions.invoke(
-        "create-parent-scan-payment",
-        { body }
-      );
-      if (error) throw error;
-      if (data?.url) {
-        window.location.href = data.url;
-      } else {
-        throw new Error("No checkout URL returned");
-      }
-    } catch (err: any) {
-      console.error("Parent scan checkout error:", err);
-      toast({
-        title: "Checkout failed",
-        description: err.message || "Please try again in a moment.",
-        variant: "destructive",
-      });
-      setPurchaseLoading(false);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -185,7 +141,7 @@ export default function Parents() {
                     <div className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-accent mt-0.5 shrink-0" />
                       <p>
-                        <span className="font-semibold">How we help:</span> Provide guided broker opt-outs. Complete adds monthly rechecks; removing listings does not prevent every scam.
+                        <span className="font-semibold">How we help:</span> Provide guided broker opt-outs. Removing listings does not prevent every scam.
                       </p>
                     </div>
                   </div>
@@ -223,7 +179,7 @@ export default function Parents() {
                 {
                   step: "3",
                   title: "Follow simple steps",
-                  desc: "The printable plan walks you through each opt-out in plain language. Want us to keep watching? Add monthly re-checks with Complete.",
+                  desc: "Follow the broker’s instructions and recheck results after submitting an opt-out.",
                   icon: CheckCircle2,
                 },
               ].map((item, i) => (
@@ -242,61 +198,14 @@ export default function Parents() {
           </div>
         </section>
 
-        {/* PARENT PROTECTION SCAN — One-time SKU */}
-        <section className="px-4 py-16">
+        <section className="px-4 py-12">
           <div className="container max-w-3xl mx-auto">
-            <Card className="border-2 border-primary/30 bg-gradient-to-br from-primary/5 to-accent/5 shadow-lg">
-              <CardContent className="p-8 md:p-10">
-                <div className="text-center mb-6">
-                  <Badge className="mb-3 bg-primary text-primary-foreground">
-                    <FileText className="w-3 h-3 mr-1" />
-                    One-time scan · No subscription
-                  </Badge>
-                  <h2 className="text-3xl md:text-4xl font-bold mb-3">
-                    Parent Protection Scan
-                  </h2>
-                  <p className="text-lg text-muted-foreground">
-                    Pay once. Get a complete privacy report for your parent — including a printable PDF action plan.
-                  </p>
-                </div>
-
-                <div className="text-center mb-8">
-                  <div className="text-5xl font-bold mb-1">${STRIPE_PRICES.PARENT_SCAN_ONETIME.amount}</div>
-                  <div className="text-sm text-muted-foreground">one-time payment · no recurring charges</div>
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-3 mb-8">
-                  {PARENT_SCAN_FEATURES.map((feature) => (
-                    <div key={feature} className="flex items-start gap-2 text-sm">
-                      <CheckCircle2 className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-                      <span>{feature}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <Button
-                  onClick={handlePurchaseParentScan}
-                  disabled={purchaseLoading}
-                  size="lg"
-                  className="w-full h-14 text-lg bg-gradient-to-r from-primary to-accent"
-                >
-                  {purchaseLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                      Loading checkout...
-                    </>
-                  ) : (
-                    <>
-                      Get Parent Scan — $39
-                      <ArrowRight className="w-4 h-4 ml-2" />
-                    </>
-                  )}
-                </Button>
-                <p className="text-xs text-center text-muted-foreground mt-4">
-                  Secure checkout via Stripe · Refund if we can't complete the scan
-                </p>
-              </CardContent>
-            </Card>
+            <Card><CardContent className="p-8 text-center">
+              <h2 className="text-2xl font-bold mb-3">Paid parent protection is coming later</h2>
+              <p className="text-muted-foreground mb-5">For now, help a parent use the free checks with their permission. We are not accepting payments for the parent plan until consent and fulfillment are ready.</p>
+              <Button onClick={() => navigate("/protect")} size="lg">Free name check</Button>
+              <p className="text-sm mt-4">Already purchased? Contact <a href="mailto:support@footprintfinder.co" className="underline">support@footprintfinder.co</a> for help.</p>
+            </CardContent></Card>
           </div>
         </section>
 

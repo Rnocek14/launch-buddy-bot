@@ -19,7 +19,7 @@ const getExposureBucket = (count: number): "none" | "low" | "medium" | "high" =>
 };
 
 /**
- * Post-scan upsell card for the $39 Parent Protection Scan.
+ * Optional free exposure check for a consenting parent.
  * Shown right after the user sees their own exposure — the highest-intent moment.
  * Mounts with a short delay so the user absorbs their own exposure first.
  */
@@ -78,7 +78,7 @@ export const ParentScanUpsell = ({ exposureCount }: ParentScanUpsellProps) => {
         {/* Risk alert ribbon — frames the card as a warning, not a promo */}
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-destructive/10 border border-destructive/30 mb-4">
           <AlertTriangle className="w-3.5 h-3.5 text-destructive" />
-          <span className="text-xs font-semibold uppercase tracking-wide text-destructive">Risk Alert · Family Exposure</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-destructive">Help a parent check their exposure</span>
         </div>
 
         <div className="flex items-start gap-4 mb-5">
@@ -87,15 +87,13 @@ export const ParentScanUpsell = ({ exposureCount }: ParentScanUpsellProps) => {
           </div>
           <div className="flex-1">
             <h3 className="text-xl sm:text-2xl font-bold text-foreground leading-tight">
-              {exposureCount && exposureCount > 0
-                ? `You have ${exposureCount} exposures. Your parents are typically 2–3× more exposed — and far more targeted.`
-                : "Your parents are typically 2–3× more exposed — and far more targeted."}
+              Help a parent review their public information, with their permission.
             </h3>
           </div>
         </div>
 
         <p className="text-muted-foreground mb-6 leading-relaxed">
-          Scammers target seniors first. Robocalls, fake Medicare offers, romance scams, fake IRS calls — they all start with one thing: <span className="font-semibold text-foreground">your parents' personal info being public</span>.
+          Public listings can reveal contact details. Checking them is a practical privacy step, not a guarantee against fraud.
         </p>
 
         {/* What gets scanned */}
@@ -133,11 +131,11 @@ export const ParentScanUpsell = ({ exposureCount }: ParentScanUpsellProps) => {
           </Link>
           <div className="text-center sm:text-left">
             <div className="text-sm">
-              <span className="text-2xl font-bold text-foreground">$39</span>
-              <span className="text-muted-foreground"> · one-time</span>
+              <span className="text-2xl font-bold text-foreground">Free</span>
+              <span className="text-muted-foreground"> · public check</span>
             </div>
-            <div className="text-xs text-muted-foreground">No subscription · Full report in minutes</div>
-            <div className="text-[11px] text-muted-foreground/80 mt-0.5">One missed exposure can lead to thousands in fraud.</div>
+            <div className="text-xs text-muted-foreground">No subscription · Results depend on source availability</div>
+            <div className="text-[11px] text-muted-foreground/80 mt-0.5">Only check another person with their permission.</div>
           </div>
         </div>
 
@@ -153,7 +151,7 @@ export const ParentScanUpsell = ({ exposureCount }: ParentScanUpsellProps) => {
           </div>
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="w-3 h-3 text-accent" />
-            <span>Trusted by privacy-conscious families</span>
+            <span>Guided opt-out information</span>
           </div>
         </div>
       </CardContent>
