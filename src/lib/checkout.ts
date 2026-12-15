@@ -10,6 +10,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { trackEvent } from "@/lib/analytics";
+import { STRIPE_PRICES } from "@/config/pricing";
 
 export type CheckoutSource =
   | "pricing_page"
@@ -64,6 +65,9 @@ export async function startCheckout(
   opts: StartCheckoutOptions
 ): Promise<StartCheckoutResult> {
   const { priceId, source, tier } = opts;
+  if (![STRIPE_PRICES.PRO_ANNUAL.id, STRIPE_PRICES.PRO_MONTHLY.id, STRIPE_PRICES.COMPLETE_ANNUAL.id, STRIPE_PRICES.COMPLETE_MONTHLY.id].some(id => id === priceId)) {
+    return { status: "error", message: "This plan is not available for new purchases yet." };
+  }
   const explicitEmail = opts.email?.trim();
 
   trackEvent("checkout_initiated", {
