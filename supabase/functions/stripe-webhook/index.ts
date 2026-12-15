@@ -166,7 +166,7 @@ const handler = async (req: Request): Promise<Response> => {
         const session = event.data.object as Stripe.Checkout.Session;
         console.log(`Checkout completed for session: ${session.id}`);
 
-        if (session.mode === "subscription" && session.subscription) {
+        if (session.mode === "subscription" && session.subscription && session.payment_status === "paid") {
           const subscription = await stripe.subscriptions.retrieve(
             session.subscription as string
           ) as any;
@@ -188,7 +188,7 @@ const handler = async (req: Request): Promise<Response> => {
               } else {
                 const { data: created, error: createErr } = await supabase.auth.admin.createUser({
                   email: guestEmail,
-                  email_confirm: true,
+                  email_confirm: false,
                   user_metadata: {
                     source: "stripe_webhook_guest",
                     stripe_customer_id: session.customer as string,
@@ -207,13 +207,13 @@ const handler = async (req: Request): Promise<Response> => {
           }
 
           if (!userId) {
-            console.error("No supabase_user_id and could not resolve from email");
-            break;
+            throw new Error("Could not resolve purchaser account; retry webhook");
           }
 
           // Determine tier from price ID
           const priceId = subscription.items.data[0]?.price?.id;
-          const tier = PRICE_ID_TO_TIER[priceId] || "pro";
+          const tier = PRICE_ID_TO_TIER[priceId];
+          if (!tier) throw new Error("Unrecognized subscription price");
           const tierName = tier === "complete" ? "Complete" : "Pro";
 
           console.log(`Subscription tier determined: ${tier} from price: ${priceId}`);
@@ -235,7 +235,7 @@ const handler = async (req: Request): Promise<Response> => {
             });
 
           if (upsertError) {
-            console.error("Error upserting subscription:", upsertError);
+            throw upsertError;
           } else {
             console.log(`Subscription created/updated for user: ${userId} with tier: ${tier}`);
 
