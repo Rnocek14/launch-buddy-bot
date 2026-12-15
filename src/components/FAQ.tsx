@@ -19,7 +19,7 @@ const faqs = [
   {
     question: "Do you actually delete my accounts?",
     answer:
-      "For accounts tied to your email, we send the GDPR/CCPA deletion request to the company's privacy contact for you, from our own sending address, never from your inbox. Where a company only accepts requests through its own website, we give you the direct link and steps. For data broker listings on the Complete plan, we give you a guided opt-out for each site and re-check monthly that the listing is gone.",
+      "For accounts tied to your email, we send the GDPR/CCPA deletion request to the company's privacy contact for you, from our own sending address, never from your inbox. Where a company only accepts requests through its own website, we give you the direct link and steps. For data broker listings on the Complete plan, we give you a guided opt-out for each site and let you recheck the listing later. Submission alone does not confirm removal.",
   },
   {
     question: "Is this legal? What about GDPR?",
@@ -29,7 +29,7 @@ const faqs = [
   {
     question: "Will you sell my email or data?",
     answer:
-      "No. We don't sell or share your data. You pay for the service; that's how we make money.",
+      "We do not sell your personal data. We share the information needed for authorized requests and use service providers to deliver the product.",
   },
   {
     question: "How long does a typical cleanup take?",
